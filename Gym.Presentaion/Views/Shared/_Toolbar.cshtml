@@ -1,0 +1,8 @@
+@model (string Controller, string Action, string Key, string Text)
+<div class="toolbar">
+    <input type="search" class="field search-input" style="min-width:240px" placeholder="Search..." aria-label="Search" oninput="filterRows(this)">
+    <select class="select" onchange="filterStatus(this)"><option value="" data-i18n="allStatuses">All statuses</option></select>
+    <div style="margin-inline-start:auto">
+        <a class="btn btn-primary" asp-controller="@Model.Controller" asp-action="@Model.Action">＋ <span data-i18n="@Model.Key">@Model.Text</span></a>
+    </div>
+</div>

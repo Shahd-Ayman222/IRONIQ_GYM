@@ -1,0 +1,84 @@
+@using Gym.Application.Services
+@model List<AdminCandidate>
+@{
+    ViewData["Title"] = "Admin access";
+    var candidates = (List<AdminCandidate>)ViewBag.Candidates;
+}
+<partial name="_Heading" model='("MANAGEMENT", "Admin access", "adminAccess", "Give a member or trainer admin access for a limited time.")' />
+<div class="card form-card">
+    <form asp-action="Grant" method="post">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;align-items:end">
+            <div>
+                <label for="userId" style="display:block;margin-bottom:8px">Person</label>
+                <select id="userId" name="userId" class="form-control" style="width:100%" required>
+                    <option value="">Select...</option>
+                    @foreach (var c in candidates)
+                    {
+                        <option value="@c.UserId">@c.Name (@c.Email)</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="duration" style="display:block;margin-bottom:8px">Duration</label>
+                <select id="duration" name="duration" class="form-control" style="width:100%">
+                    <option value="day">One day</option>
+                    <option value="week">One week</option>
+                    <option value="month">One month</option>
+                    <option value="date">Until a date</option>
+                </select>
+            </div>
+            <div id="untilBox" hidden>
+                <label for="until" style="display:block;margin-bottom:8px">Date</label>
+                <input id="until" name="until" type="date" class="form-control" style="width:100%" />
+            </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:22px">
+            <button class="btn btn-primary" type="submit">Make admin</button>
+        </div>
+    </form>
+</div>
+<script>
+    // The date field appears only for "Until a date".
+    (function () {
+        var duration = document.getElementById('duration');
+        var box = document.getElementById('untilBox');
+        var until = document.getElementById('until');
+        function update() {
+            var byDate = duration.value === 'date';
+            box.hidden = !byDate;
+            until.required = byDate;
+        }
+        duration.addEventListener('change', update);
+        update();
+    })();
+</script>
+<div class="card" style="margin-top:17px">
+    @if (Model.Count == 0)
+    {
+        <p class="empty"><span>No temporary admins.</span></p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>NAME</th><th>EMAIL</th><th>UNTIL</th><th>ACTIONS</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model)
+                    {
+                        <tr>
+                            <td>@a.Name</td>
+                            <td>@a.Email</td>
+                            <td>@Gym.Application.AppClock.ToLocal(a.UntilUtc!.Value).ToString("dd MMM yyyy, hh:mm tt")</td>
+                            <td>
+                                <form class="inline" asp-action="Revoke" method="post" data-confirm="Remove admin access?">
+                                    <input type="hidden" name="userId" value="@a.UserId" />
+                                    <button class="tiny-btn">Remove admin</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -1,0 +1,2 @@
+@model string
+<span class="pill @(Model == MembershipStatus.Active ? "success" : Model == MembershipStatus.Inactive || Model == MembershipStatus.Deactivated ? "danger" : "warning")">@Model</span>

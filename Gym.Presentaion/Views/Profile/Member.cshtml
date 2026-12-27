@@ -1,0 +1,204 @@
+@model MemberProfileForm
+@{
+    ViewData["Title"] = "My profile";
+    Member me = ViewBag.Person;
+    var utc = DateTime.UtcNow;
+    var now = Gym.Application.AppClock.Now;
+    var current = me.Memberships.Where(x => x.EndDate > utc).OrderBy(x => x.StartDate).FirstOrDefault();
+    List<Booking> all = ViewBag.Bookings;
+    var booked = all.Where(b => b.Session.EndDate > now).OrderBy(b => b.Session.StartDate).ToList();
+    var attended = all.Where(b => b.IsAttended).OrderByDescending(b => b.Session.StartDate).ToList();
+    var toRate = attended.Count(b => b.Session.EndDate <= now && b.Rating is null);
+}
+<div class="profile-page" data-open="@(ViewData.ModelState.IsValid ? "" : "account")"></div>
+<div class="card profile-hero">
+    <partial name="_PhotoPicker" model='new PhotoPicker(me.Name, me.PhotoPath, "Profile")' />
+    <div><h2>@me.Name</h2><p>@me.Email</p><span class="pill">Member</span></div>
+</div>
+@if (me.DateOfBirth is null || me.Gender is null)
+{
+    <div class="notice error" role="status"><span>Please complete your personal details.</span></div>
+}
+
+<section class="tab" data-tab="home">
+    @if (toRate > 0)
+    {
+        <a class="notice ok rate-call" href="#rate"><span>★ Rate your last session</span></a>
+    }
+    <div class="card form-card">
+        <h3>Membership</h3>
+        @if (current is null)
+        {
+            <p class="empty"><span>No active membership.</span></p>
+            <a class="btn btn-primary" href="#plans">Choose a plan</a>
+        }
+        else
+        {
+            <h2 style="margin:10px 0 4px">@current.Plan.Name · <span>@MembershipStatus.Of(current, utc)</span></h2>
+            <p><span>Ends on</span> @Gym.Application.AppClock.ToLocal(current.EndDate).ToString("dd MMMM yyyy")</p>
+        }
+    </div>
+    <div class="card form-card profile-gap">
+        <h3>My bookings</h3>
+        <div class="session-cards">
+            @foreach (var b in booked)
+            {
+                <article class="session-card">
+                    <header>
+                        <partial name="_Avatar" model="(b.Session.Trainer.Name, b.Session.Trainer.PhotoPath)" />
+                        <div><strong>@b.Session.Description</strong><small><span>Coach</span>: @b.Session.Trainer.Name</small></div>
+                    </header>
+                    <p>🕒 @b.Session.StartDate.ToString("ddd dd MMM · hh:mm tt")</p>
+                    <p>📍 @b.Session.Hall.Label()</p>
+                    <div data-live="booking-@b.Id">
+                    @if (b.IsAttended)
+                    {
+                        <span class="pill success">Attended</span>
+                    }
+                    else if (b.Session.StartDate > now)
+                    {
+                        <form asp-action="CancelBooking" method="post" data-confirm="Cancel this booking?">
+                            <input type="hidden" name="bookingId" value="@b.Id" />
+                            <button class="tiny-btn">Cancel</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="pill warning">In progress</span>
+                    }
+                    </div>
+                </article>
+            }
+        </div>
+        @if (booked.Count == 0)
+        {
+            <p class="empty"><span>No records found.</span></p>
+            <a class="btn btn-primary" href="#book">Book a session</a>
+        }
+    </div>
+    <div class="card form-card profile-gap" data-live="attendance">
+        <h3>My attendance (@attended.Count)</h3>
+        <div class="mini-list">
+            @foreach (var b in attended.Take(10))
+            {
+                <div class="list-row"><span class="pill success">Attended</span><div class="list-info"><strong>@b.Session.Description</strong><small>@b.Session.StartDate.ToString("dd MMM · hh:mm tt")</small></div></div>
+            }
+        </div>
+        @if (attended.Count == 0)
+        {
+            <p class="empty"><span>No records found.</span></p>
+        }
+    </div>
+</section>
+
+<section class="tab" data-tab="book">
+    <div class="card form-card">
+        <h3>Upcoming sessions</h3>
+        <div class="session-cards">
+            @foreach (TrainingSession x in ViewBag.Sessions)
+            {
+                <article class="session-card">
+                    <header>
+                        <partial name="_Avatar" model="(x.Trainer.Name, x.Trainer.PhotoPath)" />
+                        <div><strong>@x.Description</strong><small><span>Coach</span>: @x.Trainer.Name</small></div>
+                    </header>
+                    <p>🕒 @x.StartDate.ToString("ddd dd MMM · hh:mm tt")</p>
+                    <p>📍 @x.Hall.Label() · @x.Bookings.Count/@x.Capacity</p>
+                    @if (x.Bookings.Count < x.Capacity)
+                    {
+                        <form asp-action="Book" method="post">
+                            <input type="hidden" name="sessionId" value="@x.Id" />
+                            <button class="btn btn-primary">Book</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="pill warning">Full</span>
+                    }
+                </article>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="tab" data-tab="plans">
+    <div class="session-cards">
+        @foreach (Plan p in ViewBag.Plans)
+        {
+            <form class="card session-card plan-card" asp-action="Subscribe" method="post" data-confirm="Subscribe to this plan?">
+                <input type="hidden" name="planId" value="@p.Id" />
+                <strong>@p.Name</strong>
+                <b>@p.Price.ToString("N0") <span>EGP</span></b>
+                <p>@p.DurationDays <span>days</span></p>
+                <label>Start date<input type="date" name="startDate" class="form-control" required value="@Gym.Application.AppClock.Today.ToString("yyyy-MM-dd")" min="@Gym.Application.AppClock.Today.ToString("yyyy-MM-dd")" /></label>
+                <button class="btn btn-primary">Subscribe</button>
+            </form>
+        }
+    </div>
+    <p class="hint">Payment is at the gym reception.</p>
+</section>
+
+<section class="tab" data-tab="rate">
+    <div class="card form-card">
+        <h3>Rate your sessions</h3>
+        @if (attended.Count == 0)
+        {
+            <p class="empty"><span>Rating opens after a session you attended ends.</span></p>
+        }
+        <div class="session-cards">
+            @foreach (var b in attended)
+            {
+                <article class="session-card">
+                    <header>
+                        <partial name="_Avatar" model="(b.Session.Trainer.Name, b.Session.Trainer.PhotoPath)" />
+                        <div><strong>@b.Session.Description</strong><small>@b.Session.Trainer.Name · @b.Session.StartDate.ToString("dd MMM")</small></div>
+                    </header>
+                    @if (b.Session.EndDate > now)
+                    {
+                        <p><span>You can rate after the session ends at</span> @b.Session.EndDate.ToString("hh:mm tt")</p>
+                    }
+                    else
+                    {
+                        <form asp-action="Rate" method="post">
+                            <input type="hidden" name="bookingId" value="@b.Id" />
+                            <div class="star-pick">
+                                @for (var n = 5; n >= 1; n--)
+                                {
+                                    <input type="radio" id="s@(b.Id)_@n" name="stars" value="@n" checked="@(b.Rating == n)" required />
+                                    <label for="s@(b.Id)_@n" title="@n">★</label>
+                                }
+                            </div>
+                            <input name="comment" class="form-control" maxlength="300" value="@b.Comment" placeholder="Comment (optional)" />
+                            <button class="btn btn-primary">@(b.Rating is null ? "Rate" : "Update")</button>
+                        </form>
+                    }
+                </article>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="tab" data-tab="account">
+    <div class="card form-card">
+        <h3>My information</h3>
+        <dl class="info-grid">
+            <div><dt>Phone number</dt><dd>@me.Phone</dd></div>
+            <div><dt>Date of birth</dt><dd>@(me.DateOfBirth?.ToString("dd MMM yyyy") ?? "—")</dd></div>
+            <div><dt>Gender</dt><dd>@(me.Gender?.ToString() ?? "—")</dd></div>
+        </dl>
+    <details class="edit-box" open="@(!ViewData.ModelState.IsValid)">
+        <summary class="btn btn-primary">✎ Edit profile</summary>
+    <form asp-action="Member" method="post" enctype="multipart/form-data">
+        <div asp-validation-summary="ModelOnly" class="login-error"></div>
+        <h3>Personal details</h3>
+        <div class="form-grid">
+<div class="form-group"><label asp-for="Name"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="login-error"></span></div>
+<div class="form-group"><label asp-for="Phone"></label><input asp-for="Phone" class="form-control" type="tel" maxlength="11" /><span asp-validation-for="Phone" class="login-error"></span></div>
+<div class="form-group"><label asp-for="DateOfBirth"></label><input asp-for="DateOfBirth" class="form-control" min="@Gym.Application.AppClock.Today.AddYears(-Rules.MaxAge).ToString("yyyy-MM-dd")" max="@Gym.Application.AppClock.Today.AddYears(-Rules.MinAge).ToString("yyyy-MM-dd")" /><span asp-validation-for="DateOfBirth" class="login-error"></span></div>
+<div class="form-group"><label asp-for="Gender"></label><select asp-for="Gender" class="form-control" asp-items="Enum.GetNames<Gym.Domain.Enums.Gender>().Select(n => new SelectListItem(n, n))"><option value="">Select gender</option></select><span asp-validation-for="Gender" class="login-error"></span></div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Save changes</button></div>
+    </form>
+    </details>
+    </div>
+</section>

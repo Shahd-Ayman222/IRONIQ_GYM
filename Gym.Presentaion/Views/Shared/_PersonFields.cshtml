@@ -1,0 +1,6 @@
+@model PersonForm
+<div class="form-group"><label asp-for="Name"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="login-error"></span></div>
+<div class="form-group"><label asp-for="Email"></label><input asp-for="Email" class="form-control" placeholder="name@example.com" /><span asp-validation-for="Email" class="login-error"></span></div>
+<div class="form-group"><label asp-for="Phone"></label><input asp-for="Phone" class="form-control" type="tel" maxlength="11" placeholder="01XXXXXXXXX" /><span asp-validation-for="Phone" class="login-error"></span></div>
+<div class="form-group"><label asp-for="Gender"></label><select asp-for="Gender" class="form-control" asp-items="Enum.GetNames<Gym.Domain.Enums.Gender>().Select(n => new SelectListItem(n, n))"><option value="">Select gender</option></select><span asp-validation-for="Gender" class="login-error"></span></div>
+<div class="form-group"><label asp-for="DateOfBirth"></label><input asp-for="DateOfBirth" class="form-control" min="@Gym.Application.AppClock.Today.AddYears(-Rules.MaxAge).ToString("yyyy-MM-dd")" max="@Gym.Application.AppClock.Today.AddYears(-Rules.MinAge).ToString("yyyy-MM-dd")" /><span asp-validation-for="DateOfBirth" class="login-error"></span></div>

@@ -1,0 +1,23 @@
+@model TrainingSession
+@{ ViewData["Title"] = "Attendance QR"; }
+<div class="card form-card" style="text-align:center">
+    <h2>@Model.Description</h2>
+    <p>@Model.StartDate.ToString("dd MMM · hh:mm tt") · @Model.Hall.Label()</p>
+    @if (ViewBag.LocalOnly)
+    {
+        <div class="notice error" role="status"><span>Phones cannot open a localhost link. Open the site by this computer's network address.</span></div>
+    }
+    <div id="qr" data-link="@ViewBag.Link" style="display:inline-block;background:#fff;padding:16px;margin:16px 0"></div>
+    <p><span>Scan with your phone to record attendance.</span></p>
+</div>
+@section Scripts {
+    <script src="~/lib/qrcode/qrcode.js"></script>
+    <script>
+        var box = document.getElementById('qr'), qr = qrcode(0, 'M');
+        qr.addData(box.dataset.link);
+        qr.make();
+        box.innerHTML = qr.createSvgTag(6, 0);
+        // A fresh code every 3 minutes.
+        setTimeout(function () { location.reload(); }, 180000);
+    </script>
+}

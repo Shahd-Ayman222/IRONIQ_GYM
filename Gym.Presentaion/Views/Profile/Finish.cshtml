@@ -1,0 +1,13 @@
+@model FinishSignUpForm
+@{ ViewData["Title"] = "My profile"; }
+<partial name="_Heading" model='("ACCOUNT", "My profile", "myProfile", "One last step to finish your sign-up.")' />
+<div class="card form-card">
+    <form asp-action="Finish" method="post">
+        <div asp-validation-summary="ModelOnly" class="login-error"></div>
+        <div class="form-grid">
+<div class="form-group"><label asp-for="Name"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="login-error"></span></div>
+<div class="form-group"><label asp-for="Phone"></label><input asp-for="Phone" class="form-control" type="tel" maxlength="11" /><span asp-validation-for="Phone" class="login-error"></span></div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Save changes</button></div>
+    </form>
+</div>

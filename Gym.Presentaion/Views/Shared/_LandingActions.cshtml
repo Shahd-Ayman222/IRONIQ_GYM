@@ -1,0 +1,19 @@
+<button type="button" class="action-btn theme-btn" onclick="toggleTheme()" aria-label="Toggle theme">☼</button>
+<button class="action-btn lang-btn" data-lang-toggle onclick="toggleLanguage()">ع</button>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    if (User.IsInRole("Admin"))
+    {
+        <a class="pill-btn" href="/Dashboard">Dashboard</a>
+    }
+    else
+    {
+        <a class="pill-btn" href="/Profile">My profile</a>
+    }
+    <partial name="_Logout" />
+}
+else
+{
+    <a class="pill-btn" asp-controller="Account" asp-action="Login">Log in</a>
+    <a class="pill-btn alt" asp-controller="Account" asp-action="Register">Sign up</a>
+}

@@ -1,0 +1,25 @@
+@{
+    Layout = "_LandingLayout";
+    ViewData["Title"] = "Access denied";
+    ViewData["BodyClass"] = "auth";
+}
+<main class="auth-card">
+    <section class="auth-side">
+        <a class="brand" href="/"><div class="brand-mark">I</div><div><div class="brand-name">IRONIQ</div><div class="brand-sub">FITNESS & PERFORMANCE</div></div></a>
+        <div>
+            <h1><span>Welcome to your</span> <em>fitness workspace.</em></h1>
+            <p data-i18n="loginDescription">Your performance workspace for members, trainers, sessions and memberships.</p>
+        </div>
+        <ul><li>Members and memberships</li><li>Sessions and bookings</li></ul>
+    </section>
+    <section class="auth-form">
+        <div class="auth-tools"><button type="button" class="action-btn theme-btn" onclick="toggleTheme()" aria-label="Toggle theme">☼</button><button type="button" class="action-btn lang-btn" data-lang-toggle onclick="toggleLanguage()">ع</button></div>
+        <h2>Access denied</h2>
+        <p>You do not have permission to open this page.</p>
+        <p class="demo"><a href="/">Back to home</a></p>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <form asp-action="Logout" method="post"><button class="btn btn-primary" type="submit">Log out</button></form>
+        }
+    </section>
+</main>

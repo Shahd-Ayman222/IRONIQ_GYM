@@ -1,0 +1,9 @@
+@model string
+@{ ViewData["Title"] = "Check in"; }
+<div class="card form-card" style="text-align:center">
+    <h2>Check in</h2>
+    <form asp-action="Index" method="post">
+        <input type="hidden" name="code" value="@Model" />
+        <button class="btn btn-primary" type="submit" style="margin-top:16px">Confirm attendance</button>
+    </form>
+</div>

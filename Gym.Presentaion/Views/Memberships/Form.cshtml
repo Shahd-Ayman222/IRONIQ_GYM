@@ -1,0 +1,21 @@
+@model MembershipForm
+@{ ViewData["Title"] = "Assign membership"; }
+<partial name="_Heading" model='("FORM", "Assign membership", "assignMembership", "Connect a member to an active membership plan.")' />
+<div class="card form-card">
+    <form asp-action="Create" method="post">
+        <div asp-validation-summary="ModelOnly" class="login-error"></div>
+        <div class="form-grid">
+            <div class="form-group"><label asp-for="MemberId"></label>
+                <select asp-for="MemberId" class="form-control" asp-items="ViewBag.Members"><option value="">Select member</option></select>
+                <span asp-validation-for="MemberId" class="login-error"></span></div>
+            <div class="form-group"><label asp-for="PlanId"></label>
+                <select asp-for="PlanId" class="form-control" asp-items="ViewBag.Plans"><option value="">Select plan</option></select>
+                <span asp-validation-for="PlanId" class="login-error"></span></div>
+            <div class="form-group"><label asp-for="StartDate"></label><input asp-for="StartDate" class="form-control" min="@Gym.Application.AppClock.Today.ToString("yyyy-MM-dd")" /><span asp-validation-for="StartDate" class="login-error"></span></div>
+        </div>
+        <div class="form-actions">
+            <a class="btn btn-secondary" asp-action="Index" data-i18n="cancel">Cancel</a>
+            <button class="btn btn-primary" type="submit">Assign membership →</button>
+        </div>
+    </form>
+</div>

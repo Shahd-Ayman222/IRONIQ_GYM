@@ -1,0 +1,151 @@
+@model TrainerProfileForm
+@{
+    ViewData["Title"] = "My profile";
+    Trainer me = ViewBag.Person;
+    List<TrainingSession> mine = ViewBag.Sessions;
+    List<Booking> all = ViewBag.Bookings;
+    var ratings = all.Where(b => b.Rating is not null).ToList();
+}
+<div class="profile-page" data-open="@(ViewData.ModelState.IsValid ? "" : "account")"></div>
+<a class="pf-back" href="/">« <span>Back</span></a>
+<div class="card profile-hero">
+    <partial name="_PhotoPicker" model='new PhotoPicker(me.Name, me.PhotoPath, "Profile")' />
+    <div>
+        <h2>@me.Name</h2>
+        <p>@me.Email</p>
+        <span class="pill">Trainer</span> <span class="pill">@me.Specialty.Label()</span>
+        <span class="pill">@(ratings.Count == 0 ? "New" : "★ " + ratings.Average(x => x.Rating!.Value).ToString("0.0"))</span>
+    </div>
+</div>
+<nav class="me-nav pill-tabs">
+    <a href="#home">Sessions</a>
+    <a href="#trainees">Trainees</a>
+    <a href="#rate">Reviews</a>
+    <a href="#account">Settings</a>
+</nav>
+@if (me.DateOfBirth is null)
+{
+    <div class="notice error" role="status"><span>Please complete your personal details.</span></div>
+}
+
+<section class="tab" data-tab="home">
+    <div class="session-cards">
+        @foreach (var s in mine)
+        {
+            var booked = all.Where(x => x.SessionId == s.Id && x.Member.IsActive).ToList();
+            <article class="card session-card">
+                <div class="when"><b>@s.StartDate.ToString("dd")</b><span>@s.StartDate.ToString("MMM")</span></div>
+                <strong>@s.Description</strong>
+                <p>🕒 @s.StartDate.ToString("ddd · hh:mm tt") – @s.EndDate.ToString("hh:mm tt")</p>
+                <p>📍 @s.Hall.Label()</p>
+                <progress max="@s.Capacity" value="@booked.Count"></progress>
+                <p data-live="count-@s.Id"><span class="pill success">Attended</span> <strong>@booked.Count(x => x.IsAttended)/@booked.Count</strong></p>
+                <details>
+                    <summary>@booked.Count/@s.Capacity <span>Booked trainees</span></summary>
+                    <div data-paged>
+                    @foreach (var x in booked)
+                    {
+                        <div class="trainee-line">
+                            <partial name="_Avatar" model="(x.Member.Name, x.Member.PhotoPath)" />
+                            <span>@x.Member.Name</span>
+                            <span data-live="line-@x.Id">
+                                @if (x.IsAttended)
+                                {
+                                    <span class="pill success">Attended</span>
+                                }
+                            </span>
+                        </div>
+                    }
+                    </div>
+                    @if (booked.Count == 0)
+                    {
+                        <p>No bookings yet.</p>
+                    }
+                </details>
+                <a class="btn btn-primary" asp-controller="CheckIn" asp-action="Show" asp-route-id="@s.Id">QR check-in</a>
+            </article>
+        }
+    </div>
+    @if (mine.Count == 0)
+    {
+        <div class="card form-card"><p class="empty"><span>No records found.</span></p></div>
+    }
+</section>
+
+<section class="tab" data-tab="trainees">
+    <input class="field trainee-search search-input" type="search" placeholder="Search trainees..." aria-label="Search trainees" oninput="filterRows(this)" />
+    <div class="session-cards">
+        @foreach (var g in all.Where(x => x.Member.IsActive).GroupBy(x => x.MemberId).OrderBy(g => g.First().Member.Name))
+        {
+            var m = g.First().Member;
+            var next = g.Where(x => x.Session.StartDate > Gym.Application.AppClock.Now).OrderBy(x => x.Session.StartDate).FirstOrDefault();
+            <article class="card trainee-card">
+                <partial name="_Avatar" model="(m.Name, m.PhotoPath)" />
+                <strong>@m.Name</strong>
+                <div data-live="trainee-@g.Key">
+                <small>@g.Count(x => x.IsAttended) <span>attended</span> · @g.Count() <span>booked</span></small>
+                @if (g.Where(x => x.IsAttended).OrderByDescending(x => x.Session.StartDate).FirstOrDefault() is { } last)
+                {
+                    <span class="pill success">Attended</span>
+                    <small>@last.Session.Description · @last.Session.StartDate.ToString("dd MMM")</small>
+                }
+                </div>
+                @if (next is not null)
+                {
+                    <span class="pill">@next.Session.StartDate.ToString("dd MMM · hh:mm tt")</span>
+                }
+            </article>
+        }
+    </div>
+    @if (!all.Any(x => x.Member.IsActive))
+    {
+        <div class="card form-card"><p class="empty"><span>No records found.</span></p></div>
+    }
+</section>
+
+<section class="tab" data-tab="rate">
+@if (ratings.Any(b => b.Comment is not null))
+{
+    <div class="card form-card profile-gap">
+        <h3>What members said</h3>
+        <div class="mini-list" style="margin-top:15px">
+            @foreach (var b in ratings.Where(b => b.Comment is not null))
+            {
+                <div class="list-row"><div class="list-info"><strong class="stars">@(new string('★', b.Rating!.Value))</strong><small>@b.Comment</small></div></div>
+            }
+        </div>
+    </div>
+}
+    @if (!ratings.Any(b => b.Comment is not null))
+    {
+        <div class="card form-card"><p class="empty"><span>No comments yet.</span></p></div>
+    }
+</section>
+
+<section class="tab" data-tab="account">
+    <div class="card form-card">
+        <h3>My information</h3>
+        <dl class="info-grid">
+            <div><dt>Phone number</dt><dd>@me.Phone</dd></div>
+            <div><dt>Date of birth</dt><dd>@(me.DateOfBirth?.ToString("dd MMM yyyy") ?? "—")</dd></div>
+            <div><dt>Gender</dt><dd>@(me.Gender?.ToString() ?? "—")</dd></div>
+            <div><dt>Specialty</dt><dd>@me.Specialty.Label()</dd></div>
+        </dl>
+    <details class="edit-box" open="@(!ViewData.ModelState.IsValid)">
+        <summary class="btn btn-primary">✎ Edit profile</summary>
+    <form asp-action="Trainer" method="post" enctype="multipart/form-data">
+        <div asp-validation-summary="ModelOnly" class="login-error"></div>
+        <h3>Personal details</h3>
+        <div class="form-grid">
+<div class="form-group"><label asp-for="Name"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="login-error"></span></div>
+<div class="form-group"><label asp-for="Phone"></label><input asp-for="Phone" class="form-control" type="tel" maxlength="11" /><span asp-validation-for="Phone" class="login-error"></span></div>
+<div class="form-group"><label asp-for="DateOfBirth"></label><input asp-for="DateOfBirth" class="form-control" min="@Gym.Application.AppClock.Today.AddYears(-Rules.MaxAge).ToString("yyyy-MM-dd")" max="@Gym.Application.AppClock.Today.AddYears(-Rules.MinAge).ToString("yyyy-MM-dd")" /><span asp-validation-for="DateOfBirth" class="login-error"></span></div>
+<div class="form-group"><label asp-for="Gender"></label><select asp-for="Gender" class="form-control" asp-items="Enum.GetNames<Gym.Domain.Enums.Gender>().Select(n => new SelectListItem(n, n))"><option value="">Select gender</option></select><span asp-validation-for="Gender" class="login-error"></span></div>
+<div class="form-group"><label asp-for="Specialty"></label><select asp-for="Specialty" class="form-control" asp-items="Html.Specialties()"><option value="">Select specialty</option></select><span asp-validation-for="Specialty" class="login-error"></span></div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Save changes</button></div>
+    </form>
+    </details>
+    </div>
+</section>
+

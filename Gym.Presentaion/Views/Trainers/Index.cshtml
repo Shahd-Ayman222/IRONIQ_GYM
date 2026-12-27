@@ -1,0 +1,38 @@
+@model List<Trainer>
+@{ ViewData["Title"] = "Trainers"; }
+<partial name="_Heading" model='("MANAGEMENT", "Trainers", "trainers", "Manage your coaching team, specialties and availability.")' />
+<partial name="_Toolbar" model='("Trainers", "Create", "addTrainer", "Add trainer")' />
+<div class="card">
+    @if (Model.Count == 0)
+    {
+        <p class="empty"><span>No records found.</span></p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th data-i18n="trainerCol">TRAINER</th><th data-i18n="specialtiesCol">SPECIALTIES</th><th data-i18n="phoneCol">PHONE</th><th data-i18n="statusCol">STATUS</th><th data-i18n="actionsCol">ACTIONS</th></tr></thead>
+                <tbody>
+                @foreach (var t in Model)
+                {
+                    <tr>
+                        <td><div class="person"><partial name="_Avatar" model="(t.Name, t.PhotoPath)" /><div><strong>@t.Name</strong><small>@t.Email</small></div></div></td>
+                        <td>@t.Specialty.Label()</td>
+                        <td>@t.Phone</td>
+                        <td><span class="pill @(t.IsActive ? "success" : "warning")">@(t.IsActive ? "Active" : "Inactive")</span></td>
+                        <td>
+                            <a class="tiny-btn" asp-action="Edit" asp-route-id="@t.Id">Edit</a>
+                            <form class="inline" asp-action="SetActive" asp-route-id="@t.Id" method="post">
+                                <input type="hidden" name="active" value="@(t.IsActive ? "false" : "true")" />
+                                <button class="tiny-btn">@(t.IsActive ? "Deactivate" : "Activate")</button>
+                            </form>
+                            <form class="inline" asp-action="PasswordLink" asp-route-id="@t.Id" method="post"><button class="tiny-btn">Password link</button></form>
+                            <form class="inline" asp-action="Delete" asp-route-id="@t.Id" method="post" data-confirm="Delete this trainer?"><button class="tiny-btn">Delete</button></form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

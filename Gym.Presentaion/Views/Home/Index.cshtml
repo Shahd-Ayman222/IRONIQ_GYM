@@ -1,0 +1,112 @@
+@model List<Gym.Domain.Entities.Plan>
+@{
+    Layout = "_LandingLayout";
+    ViewData["Title"] = "Welcome";
+    List<TrainerCard> coaches = ViewBag.Cards;
+    // Only what the gym really offers: specialties that have an active trainer.
+    var specialties = coaches.Select(c => c.Trainer.Specialty).Distinct().OrderBy(s => s).ToList();
+    var planImages = new[] { "1701826510650-c505cf56e2bf", "1758875570185-eaed16371474", "1731325632687-51e90609e700", "1640622332810-039ad9c96409" };
+}
+
+<div class="land-hero">
+    <header class="land-top">
+        <a class="brand" href="/">
+            <div class="brand-mark">I</div>
+            <div><div class="brand-name">IRONIQ</div><div class="brand-sub">FITNESS & PERFORMANCE</div></div>
+        </a>
+        <div>
+            <partial name="_LandingActions" />
+        </div>
+    </header>
+    <main class="hero-glass">
+        <span class="badge">Your progress stays on track</span>
+        <h1>Where strength meets discipline.</h1>
+        <p>A gym platform that keeps members, trainers and sessions in one place.</p>
+        <form class="find" method="get" action="/Home/Explore">
+            <input type="search" name="q" placeholder="What do you want to train?" aria-label="Search classes">
+            <button>Find classes</button>
+        </form>
+        <nav class="cats">
+            @foreach (var s in specialties)
+            {
+                <a href="/Home/Explore?category=@s" title="@s.Label()" aria-label="@s.Label()">@SpecialtyLook.Of(s).Icon</a>
+            }
+        </nav>
+    </main>
+</div>
+
+<section class="progs" id="programs">
+    <h2><span class="en">Our training</span><span class="ar">تمارينا</span></h2>
+    <div>
+        @foreach (var s in specialties)
+        {
+            var look = SpecialtyLook.Of(s);
+            <a class="prog" href="/Home/Explore?category=@s">
+                <b>@look.Icon</b>
+                <h3><span class="en">@s.Label()</span><span class="ar">@look.Ar</span></h3>
+                <p><span class="en">@look.Text</span><span class="ar">@look.TextAr</span></p>
+            </a>
+        }
+    </div>
+</section>
+
+<section class="coaches">
+    <h2><span class="en">Top rated coaches</span><span class="ar">أعلى المدربين تقييمًا</span></h2>
+    <div class="ex-grid">
+        @foreach (var c in coaches.Take(4))
+        {
+            <partial name="_TrainerCard" model="c" />
+        }
+    </div>
+</section>
+
+<section class="svcs">
+    <h2><span class="en">Our plans</span><span class="ar">باقاتنا</span></h2>
+    <div>
+        @for (var i = 0; i < Model.Count; i++)
+        {
+            var plan = Model[i];
+            <a class="svc" href="@(User.IsInRole("Member") ? "/Profile#plans" : "/Account/Register")">
+                <img loading="lazy" src="https://images.unsplash.com/photo-@(planImages[i % planImages.Length])?w=700&q=75&auto=format&fit=crop" alt="@plan.Name">
+                <h3>@plan.Name · @plan.Price.ToString("N0") EGP</h3>
+                <p>@plan.Description</p>
+            </a>
+        }
+    </div>
+</section>
+
+<footer class="foot">
+    <ul><li>Certified trainers</li><li>Flexible plans</li><li>Easy booking</li></ul>
+    <div class="cols">
+        <div><h4>IRONIQ</h4><p>A gym platform that keeps members, trainers and sessions in one place.</p></div>
+        <div><h4>Platform</h4><a href="/Account/Login">Log in</a><a href="/Account/Register">Sign up</a></div>
+        <div>
+            <h4>Training</h4>
+            @foreach (var s in specialties.Take(4))
+            {
+                <a href="/Home/Explore?category=@s">@s.Label()</a>
+            }
+        </div>
+        <div><h4>Contact</h4><a href="mailto:support@ironiq.com">support@ironiq.com</a></div>
+    </div>
+</footer>
+
+@section Scripts {
+    <script>
+        (function () {
+            var cards = [].slice.call(document.querySelectorAll('.prog')), i = 0;
+            if (!cards.length) return;
+            var io = new IntersectionObserver(function (list) {
+                list.forEach(function (x) { x.target.classList.toggle('in', x.isIntersecting); });
+            }, { threshold: .15 });
+            cards.forEach(function (c, n) {
+                c.style.setProperty('--d', (n % 4) * .12 + 's');
+                io.observe(c);
+            });
+            setInterval(function () {
+                cards.forEach(function (c) { c.classList.remove('spot'); });
+                cards[i++ % cards.length].classList.add('spot');
+            }, 1800);
+        })();
+    </script>
+}

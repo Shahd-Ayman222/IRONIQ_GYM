@@ -1,0 +1,57 @@
+@model Gym.Presentaion.Models.TrainerCard
+@{
+    Layout = "_LandingLayout";
+    ViewData["Title"] = Model.Trainer.Name;
+    ViewData["BodyClass"] = "pd";
+    var look = SpecialtyLook.Of(Model.Trainer.Specialty);
+    var from = (decimal?)ViewBag.From;
+}
+<header class="land-top">
+    <a class="brand" href="/"><div class="brand-mark">I</div><div><div class="brand-name">IRONIQ</div><div class="brand-sub">FITNESS & PERFORMANCE</div></div></a>
+    <div><partial name="_LandingActions" /></div>
+</header>
+<main class="pd-wrap">
+    <a asp-action="Explore" class="pd-back"><b class="arr" aria-hidden="true">«</b><span class="en">Back</span><span class="ar">رجوع</span></a>
+    <div class="pd-grid">
+        <section class="pd-main">
+            <div class="pd-cover" role="img" aria-label="@Model.Trainer.Specialty.Label()" style="background-image:url('@look.Photo(1200)')"></div>
+            <h1><span class="en">@Model.Trainer.Specialty.Label()</span><span class="ar">@look.Ar</span></h1>
+            <p><span class="en">@look.Text</span><span class="ar">@look.TextAr</span></p>
+            <div class="pd-coach">
+                <partial name="_Avatar" model="(Model.Trainer.Name, Model.Trainer.PhotoPath)" />
+                <div><strong>@Model.Trainer.Name</strong><small class="stars">@(Model.Average is { } avg ? $"★ {avg:0.0} ({Model.Ratings})" : "New")</small></div>
+            </div>
+            <h3><span class="en">Upcoming sessions</span><span class="ar">الحصص الجاية</span></h3>
+            <div data-paged>
+            @foreach (var s in Model.Upcoming)
+            {
+                <div class="list-row"><div class="list-info"><strong>@s.Description</strong><small>@s.Hall.Label() · @s.StartDate.ToString("dd MMM · hh:mm tt")</small></div><span class="pill">@s.Bookings.Count/@s.Capacity</span></div>
+            }
+            </div>
+            @if (Model.Upcoming.Count == 0)
+            {
+                <p class="empty"><span>No records found.</span></p>
+            }
+            @if (Model.Comments.Count > 0)
+            {
+                <h3><span class="en">What members said</span><span class="ar">آراء الأعضاء</span></h3>
+                <div data-paged>
+                @foreach (var comment in Model.Comments)
+                {
+                    <p>“@comment”</p>
+                }
+                </div>
+            }
+        </section>
+        <aside class="pd-side">
+            @if (from is not null)
+            {
+                <small><span class="en">Plans from</span><span class="ar">الباقات من</span></small>
+                <div class="pd-price">@from.Value.ToString("N0") EGP</div>
+            }
+            <a class="btn btn-primary" href="@(User.IsInRole("Member") ? "/Profile#book" : "/Account/Register")">
+                <span class="en">Start subscription</span><span class="ar">ابدأ الاشتراك</span>
+            </a>
+        </aside>
+    </div>
+</main>

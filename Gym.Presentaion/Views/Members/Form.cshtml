@@ -1,0 +1,27 @@
+@model MemberForm
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Add member" : "Edit member";
+}
+<partial name="_Heading" model='("FORM", isNew ? "Add member" : "Edit member", isNew ? "addMember" : "editMember", "Enter the member details.")' />
+<div class="card form-card">
+    <form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id.ToString())" method="post" enctype="multipart/form-data">
+        <div asp-validation-summary="ModelOnly" class="login-error"></div>
+        <div class="form-grid">
+            <partial name="_PersonFields" model="Model" />
+            <div class="form-group"><label asp-for="Password"></label><input asp-for="Password" class="form-control" autocomplete="new-password" /><span class="demo">@PasswordRule.Message</span><span asp-validation-for="Password" class="login-error"></span></div>
+            @if (Model.CurrentPhoto is not null)
+            {
+                <div class="form-group full"><img id="photoPreview" class="photo-preview" src="@Model.CurrentPhoto" alt="" /></div>
+            }
+            <div class="form-group full"><label asp-for="Photo">Photo (optional)</label><input asp-for="Photo" type="file" class="form-control" accept="image/jpeg,image/png,image/webp" data-preview="photoPreview" />@if (Model.CurrentPhoto is null)
+            {
+                <img id="photoPreview" class="photo-preview" alt="" hidden />
+            }<span asp-validation-for="Photo" class="login-error"></span></div>
+        </div>
+        <div class="form-actions">
+            <a class="btn btn-secondary" asp-action="Index" data-i18n="cancel">Cancel</a>
+            <button class="btn btn-primary" type="submit">@(isNew ? "Create member →" : "Save changes")</button>
+        </div>
+    </form>
+</div>

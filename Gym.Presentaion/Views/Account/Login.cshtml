@@ -1,0 +1,42 @@
+@model LoginViewModel
+@{
+    Layout = "_LandingLayout";
+    ViewData["Title"] = "Sign in";
+    ViewData["BodyClass"] = "auth";
+}
+<main class="auth-card">
+    <section class="auth-side">
+        <a class="brand" href="/"><div class="brand-mark">I</div><div><div class="brand-name">IRONIQ</div><div class="brand-sub">FITNESS & PERFORMANCE</div></div></a>
+        <div>
+            <h1><span>Welcome to your</span> <em>fitness workspace.</em></h1>
+            <p data-i18n="loginDescription">Your performance workspace for members, trainers, sessions and memberships.</p>
+        </div>
+        <ul><li>Members and memberships</li><li>Sessions and bookings</li></ul>
+    </section>
+    <section class="auth-form">
+        <div class="auth-tools"><button type="button" class="action-btn theme-btn" onclick="toggleTheme()" aria-label="Toggle theme">☼</button><button type="button" class="action-btn lang-btn" data-lang-toggle onclick="toggleLanguage()">ع</button></div>
+        <h2 data-i18n="loginTitle">Sign in</h2>
+        <partial name="_Social" />
+        @if (TempData["Error"] is string error)
+        {
+            <p class="login-error" role="alert">@error</p>
+        }
+        @if (TempData["Info"] is string info)
+        {
+            <div class="notice ok flash" role="status"><span>@info</span></div>
+        }
+        <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+            <div asp-validation-summary="All" class="login-error"></div>
+            <label asp-for="Email" data-i18n="email">Email address</label>
+            <input asp-for="Email" class="form-control" autocomplete="username" required />
+            <label asp-for="Password" data-i18n="password">Password</label>
+            <div class="pw"><input asp-for="Password" class="form-control" /><button type="button" aria-label="Show password" onclick="this.previousElementSibling.type = this.previousElementSibling.type === 'password' ? 'text' : 'password'">👁</button></div>
+            <div class="row">
+                <label><input asp-for="RememberMe" /> <span data-i18n="remember">Remember me</span></label>
+                <a asp-action="ForgotPassword" data-i18n="forgot">Forgot password?</a>
+            </div>
+            <button class="btn btn-primary" type="submit" data-i18n="continue">Continue →</button>
+        </form>
+        <p class="demo"><a asp-action="Register">New here? Create account</a></p>
+    </section>
+</main>

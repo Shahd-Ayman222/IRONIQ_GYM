@@ -1,0 +1,13 @@
+@inject Gym.Application.Interfaces.IAuthService Auth
+@{ var providers = (await Auth.GetProvidersAsync()).ToList(); }
+
+@if (providers.Any())
+{
+    <form asp-controller="Account" asp-action="External" asp-route-returnUrl="@Context.Request.Query["returnUrl"]" method="post">
+        @foreach (var p in providers)
+        {
+            <button class="soc" type="submit" name="provider" value="@p.Name">Continue with @p.DisplayName</button>
+        }
+    </form>
+    <div class="or"><span>or</span></div>
+}

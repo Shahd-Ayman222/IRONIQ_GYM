@@ -1,0 +1,28 @@
+@model Gym.Presentaion.Models.TrainerCard
+@{
+    var look = SpecialtyLook.Of(Model.Trainer.Specialty);
+    var from = (decimal?)ViewBag.From;
+}
+<a class="ex-card" asp-controller="Home" asp-action="Details" asp-route-id="@Model.Trainer.Id">
+    <img src="@look.Photo(700)" alt="@Model.Trainer.Specialty.Label()" loading="lazy">
+    <div class="ex-body">
+        <h3><span class="en">@Model.Trainer.Specialty.Label() with @Model.Trainer.Name</span><span class="ar">@look.Ar مع @Model.Trainer.Name</span></h3>
+        <div class="ex-who">
+            @if (Model.Trainer.PhotoPath is not null)
+            {
+                <img class="ex-face" src="@Model.Trainer.PhotoPath" alt="">
+            }
+            else
+            {
+                <b>@Model.Trainer.Name[..1]</b>
+            }
+            <span>@Model.Trainer.Name</span>
+            <em class="stars">@(Model.Average is { } avg ? $"★ {avg:0.0} ({Model.Ratings})" : "New")</em>
+        </div>
+        <small><span>@Model.Upcoming.Count</span> <span class="en">upcoming sessions</span><span class="ar">حصص جاية</span></small>
+        @if (from is not null)
+        {
+            <div class="ex-price"><span class="en">Plans from</span><span class="ar">الباقات من</span> <strong>@from.Value.ToString("N0") EGP</strong></div>
+        }
+    </div>
+</a>

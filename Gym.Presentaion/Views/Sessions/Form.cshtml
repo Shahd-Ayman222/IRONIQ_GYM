@@ -1,0 +1,56 @@
+@model SessionForm
+@{
+    var isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Create session" : "Edit session";
+    // Past days are closed in the calendar, except for a session that has already started.
+    var min = isNew || Model.StartDate > Gym.Application.AppClock.Now ? Gym.Application.AppClock.Now.ToString("yyyy-MM-ddTHH:mm") : null;
+}
+<partial name="_Heading" model='("FORM", isNew ? "Create session" : "Edit session", isNew ? "createSession" : "editSession", "Set the class details, trainer, hall and capacity.")' />
+<div class="card form-card">
+    <form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? null : Model.Id.ToString())" method="post">
+        <div asp-validation-summary="ModelOnly" class="login-error"></div>
+        <div class="form-grid">
+            <div class="form-group"><label asp-for="TrainerId"></label>
+                <select asp-for="TrainerId" class="form-control" asp-items="ViewBag.Trainers"><option value="">Select trainer</option></select>
+                <span asp-validation-for="TrainerId" class="login-error"></span></div>
+            <div class="form-group"><label asp-for="Hall"></label>
+                <select asp-for="Hall" class="form-control" asp-items="Html.Halls()"><option value="">Select hall</option></select>
+                <span asp-validation-for="Hall" class="login-error"></span></div>
+            <div class="form-group"><label asp-for="Capacity"></label><input asp-for="Capacity" class="form-control" min="1" max="25" /><span asp-validation-for="Capacity" class="login-error"></span></div>
+            <div class="form-group"><label asp-for="StartDate"></label><input asp-for="StartDate" type="datetime-local" min="@min" data-end="EndDate" class="form-control" /><span asp-validation-for="StartDate" class="login-error"></span></div>
+            <div class="form-group"><label asp-for="EndDate"></label><input asp-for="EndDate" type="datetime-local" min="@min" class="form-control" /><span asp-validation-for="EndDate" class="login-error"></span></div>
+            <div class="form-group full"><label asp-for="Description"></label>
+                <input asp-for="Description" class="form-control" maxlength="500" autocomplete="off" placeholder="Choose a title below or type your own" />
+                <div id="titleChips" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"></div>
+                <small class="hint">Choose a trainer to see suggested titles.</small>
+                <span asp-validation-for="Description" class="login-error"></span></div>
+        </div>
+        <div class="form-actions">
+            <a class="btn btn-secondary" asp-action="Index" data-i18n="cancel">Cancel</a>
+            <button class="btn btn-primary" type="submit">@(isNew ? "Create session →" : "Save changes")</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var titles = @Json.Serialize((object)ViewBag.Titles);
+            var trainer = document.getElementById('TrainerId'), title = document.getElementById('Description');
+            var box = document.getElementById('titleChips');
+            function show() {
+                box.textContent = '';
+                (titles[trainer.value] || []).forEach(function (text) {
+                    var chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'tiny-btn';
+                    chip.textContent = text;
+                    chip.onclick = function () { title.value = text; };
+                    box.appendChild(chip);
+                });
+            }
+            trainer.addEventListener('change', show);
+            show();
+        })();
+    </script>
+}

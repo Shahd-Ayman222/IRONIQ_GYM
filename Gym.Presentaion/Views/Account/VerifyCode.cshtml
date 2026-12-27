@@ -1,0 +1,38 @@
+@model VerifyCodeViewModel
+@{
+    Layout = "_LandingLayout";
+    ViewData["Title"] = "Enter code";
+    ViewData["BodyClass"] = "auth";
+}
+<main class="auth-card">
+    <section class="auth-side">
+        <a class="brand" href="/"><div class="brand-mark">I</div><div><div class="brand-name">IRONIQ</div><div class="brand-sub">FITNESS & PERFORMANCE</div></div></a>
+        <div>
+            <h1><span>Welcome to your</span> <em>fitness workspace.</em></h1>
+            <p data-i18n="loginDescription">Your performance workspace for members, trainers, sessions and memberships.</p>
+        </div>
+        <ul><li>Members and memberships</li><li>Sessions and bookings</li></ul>
+    </section>
+    <section class="auth-form">
+        <div class="auth-tools"><button type="button" class="action-btn theme-btn" onclick="toggleTheme()" aria-label="Toggle theme">☼</button><button type="button" class="action-btn lang-btn" data-lang-toggle onclick="toggleLanguage()">ع</button></div>
+        <h2>Enter code</h2>
+        @if (TempData["Info"] is string info)
+        {
+            <div class="notice ok flash" role="status"><span>@info</span></div>
+        }
+        <p class="demo">If the account exists, we emailed a 6-digit code to @Model.Email</p>
+        <form asp-action="VerifyCode" method="post">
+            <div asp-validation-summary="All" class="login-error"></div>
+            <input type="hidden" asp-for="Email" />
+            <input type="hidden" asp-for="Purpose" />
+            <label asp-for="Code"></label>
+            <input asp-for="Code" class="form-control" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required />
+            <button class="btn btn-primary" type="submit">Verify</button>
+        </form>
+        <form asp-action="ResendCode" method="post">
+            <input type="hidden" name="email" value="@Model.Email" />
+            <input type="hidden" name="purpose" value="@Model.Purpose" />
+            <button class="soc" type="submit">Send the code again</button>
+        </form>
+    </section>
+</main>

@@ -1,0 +1,44 @@
+@model List<Membership>
+@{
+    ViewData["Title"] = "Memberships";
+    var now = DateTime.UtcNow;
+}
+<partial name="_Heading" model='("MANAGEMENT", "Memberships", "memberships", "Assign plans to members and track active or expired subscriptions.")' />
+<partial name="_Toolbar" model='("Memberships", "Create", "assignPlan", "Assign plan")' />
+<div class="card">
+    @if (Model.Count == 0)
+    {
+        <p class="empty"><span>No records found.</span></p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th data-i18n="memberCol">MEMBER</th><th data-i18n="planCol">PLAN</th><th data-i18n="startDate">START DATE</th><th data-i18n="endDate">END DATE</th><th data-i18n="statusCol">STATUS</th><th data-i18n="actionsCol">ACTIONS</th></tr></thead>
+                <tbody>
+                @foreach (var m in Model)
+                {
+                    var status = MembershipStatus.Of(m, now);
+                    <tr>
+                        <td>@m.Member.Name</td>
+                        <td>@m.Plan.Name</td>
+                        <td>@Gym.Application.AppClock.ToLocal(m.StartDate).ToString("dd MMM yyyy")</td>
+                        <td>@Gym.Application.AppClock.ToLocal(m.EndDate).ToString("dd MMM yyyy")</td>
+                        <td><partial name="_Status" model="status" /></td>
+                        <td>
+                            @if (status == MembershipStatus.Expired)
+                            {
+                                <span>Closed</span>
+                            }
+                            else
+                            {
+                                <form class="inline" asp-action="Cancel" asp-route-id="@m.Id" method="post" data-confirm="Cancel this membership?"><button class="tiny-btn">Cancel</button></form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

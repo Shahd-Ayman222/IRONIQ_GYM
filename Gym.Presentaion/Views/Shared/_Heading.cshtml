@@ -1,0 +1,8 @@
+@model (string Eyebrow, string Title, string TitleKey, string Text)
+<div class="page-heading">
+    <div>
+        <div class="eyebrow">@Model.Eyebrow / IRONIQ</div>
+        <h1><span data-i18n="@Model.TitleKey">@Model.Title</span></h1>
+        <p><span>@Model.Text</span></p>
+    </div>
+</div>

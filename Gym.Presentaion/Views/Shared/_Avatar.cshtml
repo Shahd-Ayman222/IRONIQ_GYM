@@ -1,0 +1,12 @@
+@model (string Name, string? Photo)
+@{
+    var initials = string.Concat(Model.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => x[..1])).ToUpper();
+}
+@if (string.IsNullOrEmpty(Model.Photo))
+{
+    <div class="avatar">@initials</div>
+}
+else
+{
+    <img class="avatar" src="@Model.Photo" alt="" style="object-fit:cover">
+}

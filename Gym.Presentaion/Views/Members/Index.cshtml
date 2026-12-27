@@ -1,0 +1,56 @@
+@model List<Member>
+@{
+    ViewData["Title"] = "Members";
+    var now = DateTime.UtcNow;
+}
+<partial name="_Heading" model='("MANAGEMENT", "Members", "members", "Manage member profiles, contact details and gym participation.")' />
+<partial name="_Toolbar" model='("Members", "Create", "addMember", "Add member")' />
+@if (ViewBag.Archived)
+{
+    <p><a class="pill" asp-action="Index">« <span>Back to members</span></a></p>
+}
+else if (ViewBag.ArchivedCount > 0)
+{
+    <p><a class="pill" asp-action="Index" asp-route-archived="true"><span>Archive</span> (@ViewBag.ArchivedCount)</a></p>
+}
+<div class="card">
+    @if (Model.Count == 0)
+    {
+        <p class="empty"><span>No records found.</span></p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th data-i18n="memberCol">MEMBER</th><th data-i18n="phoneCol">PHONE</th><th data-i18n="joinDateCol">JOIN DATE</th><th data-i18n="statusCol">STATUS</th><th data-i18n="attendanceCol">ATTENDANCE</th><th data-i18n="actionsCol">ACTIONS</th></tr></thead>
+                <tbody>
+                @foreach (var m in Model)
+                {
+                    var status = MembershipStatus.Of(m, now);
+                    var attended = m.Bookings.Where(b => b.IsAttended).OrderByDescending(b => b.Session.StartDate).ToList();
+                    <tr>
+                        <td><div class="person"><partial name="_Avatar" model="(m.Name, m.PhotoPath)" /><div><strong>@m.Name</strong><small>@m.Email</small></div></div></td>
+                        <td>@m.Phone</td>
+                        <td>@m.JoinDate.ToString("dd MMM yyyy")</td>
+                        <td><partial name="_Status" model="status" /></td>
+                        <td data-live="member-@m.Id">
+                            <div>
+                            @if (attended.Count > 0)
+                            {
+                                <span class="pill success">Attended</span> <strong>@attended.Count</strong>
+                                <small style="display:block">@attended[0].Session.Description · @attended[0].Session.StartDate.ToString("dd MMM")</small>
+                            }
+                            else
+                            {
+                                <span>—</span>
+                            }
+                            </div>
+                        </td>
+                        <td><a class="tiny-btn" asp-action="Details" asp-route-id="@m.Id">View</a> <a class="tiny-btn" asp-action="Edit" asp-route-id="@m.Id">Edit</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -1,0 +1,64 @@
+@model Member
+@{
+    ViewData["Title"] = "Member profile";
+    var now = DateTime.UtcNow;
+    var status = MembershipStatus.Of(Model, now);
+    var current = Model.Memberships.Where(x => x.EndDate > now).OrderBy(x => x.StartDate).FirstOrDefault();
+    var recent = Model.Bookings.OrderByDescending(b => b.Session.StartDate).Take(5).ToList();
+}
+<partial name="_Heading" model='("MEMBER DETAILS", "Member profile", "memberProfile", "A complete view of member information and activity.")' />
+<div class="card form-card">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-bottom:22px">
+        <partial name="_Avatar" model="(Model.Name, Model.PhotoPath)" />
+        <div><h2 style="font-size:20px;margin:0 0 5px">@Model.Name</h2><partial name="_Status" model="status" /></div>
+        <div style="margin-inline-start:auto;display:flex;flex-wrap:wrap;gap:8px">
+            <a class="btn btn-primary" asp-action="Edit" asp-route-id="@Model.Id">Edit profile</a>
+            <form asp-action="PasswordLink" asp-route-id="@Model.Id" method="post"><button class="btn btn-secondary">Password link</button></form>
+            <form asp-action="SetActive" asp-route-id="@Model.Id" method="post" data-confirm="@(Model.IsActive ? "Deactivate this member? The membership and coming bookings end, with no refund." : "Activate this member?")">
+                <input type="hidden" name="active" value="@(Model.IsActive ? "false" : "true")" />
+                <button class="btn @(Model.IsActive ? "btn-danger" : "btn-secondary")">@(Model.IsActive ? "Deactivate" : "Activate")</button>
+            </form>
+            @if (Model.Memberships.Count == 0 && Model.Bookings.Count == 0)
+            {
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="Delete this member?"><button class="btn btn-danger">Delete</button></form>
+            }
+        </div>
+    </div>
+    <div class="detail-grid">
+        <div class="detail-item"><small>EMAIL</small><strong>@Model.Email</strong></div>
+        <div class="detail-item"><small>PHONE</small><strong>@Model.Phone</strong></div>
+        <div class="detail-item"><small>JOIN DATE</small><strong>@Model.JoinDate.ToString("dd MMMM yyyy")</strong></div>
+    </div>
+</div>
+<div class="dashboard-grid" style="margin-top:17px">
+    <div class="card form-card">
+        <h3>Current membership</h3>
+        @if (current is null)
+        {
+            <p class="empty"><span>No active membership.</span></p>
+            if (Model.IsActive)
+            {
+                <p><a class="pill" asp-controller="Memberships" asp-action="Create" asp-route-memberId="@Model.Id">Assign plan »</a></p>
+            }
+        }
+        else
+        {
+            <div class="eyebrow" style="margin-top:15px">@current.Plan.Name</div>
+            <h2 style="font-size:22px;margin:8px 0">@MembershipStatus.Of(current, now)</h2>
+            <p style="color:var(--muted);font-size:11px"><span>Ends on</span> @Gym.Application.AppClock.ToLocal(current.EndDate).ToString("dd MMMM yyyy")</p>
+        }
+    </div>
+    <div class="card form-card">
+        <h3>Recent activity</h3>
+        <div class="mini-list" style="margin-top:15px">
+            @foreach (var b in recent)
+            {
+                <div class="list-row"><span class="pill @(b.IsAttended ? "success" : "")">@(b.IsAttended ? "Attended" : "Booked")</span><div class="list-info"><strong>@b.Session.Description</strong><small>@b.Session.StartDate.ToString("dd MMM · hh:mm tt")</small></div></div>
+            }
+            @if (recent.Count == 0)
+            {
+                <p class="empty"><span>No records found.</span></p>
+            }
+        </div>
+    </div>
+</div>

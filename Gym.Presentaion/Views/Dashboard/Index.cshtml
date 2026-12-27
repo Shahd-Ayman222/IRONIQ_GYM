@@ -1,0 +1,101 @@
+@model Gym.Application.Interfaces.DashboardStats
+@{
+    ViewData["Title"] = "Dashboard";
+    const string gym = "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1920&q=80&auto=format&fit=crop";
+
+    var stats = new[]
+    {
+        (Key: "totalMembers", Label: "TOTAL MEMBERS", Icon: "♟", Value: Model.Members.ToString("N0"), Note: ""),
+        (Key: "activeMemberships", Label: "ACTIVE MEMBERSHIPS", Icon: "✦", Value: Model.ActiveMemberships.ToString("N0"), Note: ""),
+        (Key: "trainersCount", Label: "TRAINERS", Icon: "⌁", Value: Model.Trainers.ToString("N0"), Note: ""),
+        (Key: "todaySessions", Label: "TODAY'S SESSIONS", Icon: "▦", Value: Model.TodaySessions.ToString("N0"), Note: "")
+    };
+    var max = Math.Max(1, Model.Growth.Max(g => g.Count));
+}
+
+<div class="page-heading">
+    <div>
+        <div class="eyebrow">OVERVIEW / IRONIQ</div>
+        <h1>Dashboard</h1>
+        <p>A clear view of your gym's performance and daily operations.</p>
+    </div>
+</div>
+
+<section class="hero">
+    <img class="hero-image" src="@gym" alt="Modern gym interior">
+    <div class="hero-copy">
+        <div class="hero-kicker">IRONIQ · PERFORMANCE CENTER</div>
+        <h2 data-i18n="welcome">Welcome back, Admin.</h2>
+        <p data-i18n="welcomeSub">Your gym performance at a glance. Keep your members moving and your operations running smoothly.</p>
+        <a class="btn btn-primary" asp-controller="Members" asp-action="Index">Explore members »</a>
+    </div>
+</section>
+
+@if (Model.InactiveTrainers > 0)
+{
+    <div class="notice error" role="status">
+        <span>Inactive trainers (new requests included):</span> <strong>@Model.InactiveTrainers</strong>
+        · <a asp-controller="Trainers" asp-action="Index">Review</a>
+    </div>
+}
+
+<div class="stats">
+    @foreach (var s in stats)
+    {
+        <div class="card stat-card">
+            <div class="stat-top"><span data-i18n="@s.Key">@s.Label</span><span class="stat-icon">@s.Icon</span></div>
+            <div class="stat-number">@s.Value</div>
+            <div class="stat-note">@s.Note</div>
+        </div>
+    }
+</div>
+
+<div class="dashboard-grid">
+    <div class="card">
+        <div class="card-head"><h3 data-i18n="membershipGrowth">Membership growth</h3><span class="pill">LAST 6 MONTHS</span></div>
+        <div class="card-body">
+            <div class="chart">
+                @foreach (var g in Model.Growth)
+                {
+                    <div class="chart-bar" style="height:@(g.Count * 100 / max)%" title="@g.Count"><span>@g.Month.ToString("MMM")</span></div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head"><h3 data-i18n="upcomingSessions">Upcoming sessions</h3><a class="pill" asp-controller="Sessions" asp-action="Index" data-i18n="viewAll">VIEW ALL »</a></div>
+        <div class="card-body mini-list">
+            @foreach (var s in Model.Upcoming)
+            {
+                <div class="list-row">
+                    <img class="list-thumb" src="@gym" alt="">
+                    <div class="list-info"><strong>@s.Name</strong><small>@s.Start.ToString("dd MMM · hh:mm tt") · @s.Trainer</small></div>
+                    <span class="pill">@s.Booked/@s.Capacity</span>
+                </div>
+            }
+            @if (Model.Upcoming.Count == 0)
+            {
+                <p class="empty"><span>No records found.</span></p>
+            }
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head"><h3 data-i18n="recentMembers">Recent members</h3><a class="pill" asp-controller="Members" asp-action="Index" data-i18n="viewAll">VIEW ALL »</a></div>
+        <div class="card-body mini-list">
+            @foreach (var m in Model.Recent)
+            {
+                <a class="list-row" asp-controller="Members" asp-action="Details" asp-route-id="@m.Id">
+                    <partial name="_Avatar" model="(m.Name, (string?)null)" />
+                    <div class="list-info"><strong>@m.Name</strong><small>@m.JoinDate.ToString("dd MMM yyyy")</small></div>
+                    <span class="pill @(m.Active ? "success" : "warning")">@(m.Active ? "Active" : "Inactive")</span>
+                </a>
+            }
+            @if (Model.Recent.Count == 0)
+            {
+                <p class="empty"><span>No records found.</span></p>
+            }
+        </div>
+    </div>
+</div>

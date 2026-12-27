@@ -1,0 +1,137 @@
+@inject Microsoft.AspNetCore.Identity.UserManager<ApplicationUser> Users
+@inject Gym.Application.Interfaces.IMemberService Members
+@inject Gym.Application.Interfaces.ITrainerService Trainers
+@{
+    var isAdmin = User.IsInRole("Admin");
+    var isTemp = Gym.Application.Services.AdminAccess.IsTemporary(User);
+    var isOwner = isAdmin && !isTemp;
+    var account = await Users.GetUserAsync(User);
+    var myName = $"{account?.FirstName} {account?.LastName}".Trim();
+    if (myName.Length == 0) { myName = User.Identity?.Name ?? ""; }
+    var myPhoto = User.IsInRole("Member") && account?.PersonId is { } personId
+        ? (await Members.GetAsync(personId))?.PhotoPath
+        : null;
+    if (isOwner && account is not null)
+    {
+        myPhoto = (await Users.GetClaimsAsync(account)).FirstOrDefault(c => c.Type == AdminAccountForm.PhotoClaim)?.Value;
+    }
+    if (User.IsInRole("Trainer") && account?.PersonId is { } trainerId)
+    {
+        myPhoto = (await Trainers.GetAsync(trainerId))?.PhotoPath;
+    }
+}
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#071426">
+    <title>@ViewData["Title"] | IRONIQ</title>
+    <link rel="stylesheet" href="~/css/ironiq.css" asp-append-version="true">
+    <link rel="icon" href="~/assets/logo.svg">
+    <link rel="manifest" href="~/manifest.json">
+</head>
+<body class="dash">
+    <script src="~/js/loader.js" asp-append-version="true"></script>
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="brand" href="/">
+                <div class="brand-mark">I</div>
+                <div><div class="brand-name">IRONIQ</div><div class="brand-sub">FITNESS & PERFORMANCE</div></div>
+            </a>
+            @{
+                var current = ViewContext.RouteData.Values["controller"]?.ToString();
+                var links = new[]
+                {
+                    ("Dashboard", "▦", "dashboard", "Dashboard"), ("Members", "♟", "members", "Members"),
+                    ("Trainers", "⌁", "trainers", "Trainers"), ("Sessions", "▤", "sessions", "Sessions"),
+                    ("Plans", "✦", "plans", "Plans"), ("Memberships", "▣", "memberships", "Memberships"),
+                    ("Bookings", "☷", "bookings", "Bookings")
+                };
+            }
+            <nav class="main-nav @(isAdmin ? "" : "me-nav")">
+                @if (!isAdmin && User.IsInRole("Member"))
+                {
+                    <a href="/Profile#home"><i>⌂</i><span>Home</span></a>
+                    <a href="/Profile#book"><i>＋</i><span>Book</span></a>
+                    <a href="/Profile#plans"><i>✦</i><span>Plans</span></a>
+                    <a href="/Profile#rate"><i>★</i><span>Rate</span></a>
+                    <a href="/Profile#account"><i>☺</i><span>Account</span></a>
+                }
+                else if (!isAdmin && User.IsInRole("Trainer"))
+                {
+                    <a href="/Profile#home"><i>▤</i><span>Sessions</span></a>
+                    <a href="/Profile#trainees"><i>♟</i><span>Trainees</span></a>
+                    <a href="/Profile#rate"><i>★</i><span>Ratings</span></a>
+                    <a href="/Profile#account"><i>☺</i><span>Account</span></a>
+                }
+                @if (isAdmin)
+                {
+                @foreach (var (controller, icon, key, text) in links)
+                {
+                    <a class="@(current == controller ? "active" : "")" asp-controller="@controller" asp-action="Index"><span class="nav-ico">@icon</span><span data-i18n="@key">@text</span></a>
+                }
+                if (isOwner)
+                {
+                    <a class="@(current == "AdminAccess" ? "active" : "")" asp-controller="AdminAccess" asp-action="Index"><span class="nav-ico">★</span><span>Admins</span></a>
+                }
+                else
+                {
+                    <a href="/Profile"><span class="nav-ico">☺</span><span>My page</span></a>
+                }
+                }
+            </nav>
+            <div class="header-actions">
+                <button class="action-btn lang-btn" data-lang-toggle onclick="toggleLanguage()">عربي</button>
+                <button type="button" class="action-btn theme-btn" onclick="toggleTheme()" aria-label="Toggle theme">☼</button>
+                <partial name="_Logout" />
+                <a class="admin" asp-controller="@(isOwner ? "Dashboard" : "Profile")" asp-action="@(isOwner ? "Profile" : "Index")" title="@User.Identity?.Name">
+                    <partial name="_Avatar" model="(myName, myPhoto)" />
+                    <div class="admin-meta"><strong>@myName</strong><small>@(isAdmin ? "Administrator" : User.IsInRole("Trainer") ? "Trainer" : "Member")</small></div>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="page">
+        @if (TempData["Ok"] is string ok)
+        {
+            <div class="notice ok flash" role="status"><span>@ok</span></div>
+        }
+        @if (TempData["Error"] is string error)
+        {
+            <div class="notice error flash" role="alert"><span>@error</span></div>
+        }
+        @if (TempData["Link"] is string link)
+        {
+            <div class="notice ok flash" data-stay role="status">
+                <span>Password link: send it to the person. It works for 3 days.</span>
+                <input class="form-control" style="margin-top:8px" readonly value="@link" onclick="this.select()" />
+            </div>
+        }
+        @RenderBody()
+        <footer class="footer">© 2026 IRONIQ · FITNESS & PERFORMANCE · <span data-i18n="tagline">TRAIN SMARTER. PERFORM BETTER.</span></footer>
+    </main>
+
+    <div class="modal-backdrop" id="confirmModal">
+        <div class="modal">
+            <h3>Confirm action</h3>
+            <p data-confirm-text>Are you sure?</p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeConfirm()">Cancel</button>
+                <button type="button" class="btn btn-danger">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/js/ironiq.js" asp-append-version="true"></script>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/forms.js" asp-append-version="true"></script>
+    <script src="~/js/photo.js" asp-append-version="true"></script>
+    <script src="~/js/tabs.js" asp-append-version="true"></script>
+    <script src="~/js/live.js" asp-append-version="true"></script>
+    <script src="~/effects/fx.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

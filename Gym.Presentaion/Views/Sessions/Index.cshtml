@@ -1,0 +1,42 @@
+@model List<TrainingSession>
+@{ ViewData["Title"] = "Sessions"; }
+<partial name="_Heading" model='("MANAGEMENT", "Sessions", "sessions", "Plan classes, assign trainers and keep capacity under control.")' />
+<partial name="_Toolbar" model='("Sessions", "Create", "createSession", "Create session")' />
+<div class="card">
+    @if (Model.Count == 0)
+    {
+        <p class="empty"><span>No records found.</span></p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th data-i18n="session">SESSION</th><th data-i18n="trainerCol">TRAINER</th><th data-i18n="categoryCol">CATEGORY</th><th data-i18n="scheduleCol">SCHEDULE</th><th>HALL</th><th data-i18n="bookingCol">BOOKINGS</th><th data-i18n="actionsCol">ACTIONS</th></tr></thead>
+                <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr>
+                        <td><strong>@s.Description</strong></td>
+                        <td>@s.Trainer.Name</td>
+                        <td>@s.Trainer.Specialty.Label()</td>
+                        <td>@s.StartDate.ToString("dd MMM · hh:mm tt") – @s.EndDate.ToString("hh:mm tt")</td>
+                        <td>@s.Hall.Label()</td>
+                        <td><span class="pill @(s.Bookings.Count >= s.Capacity ? "warning" : "")">@s.Bookings.Count / @s.Capacity</span></td>
+                        <td>
+                            @if (s.EndDate > Gym.Application.AppClock.Now)
+                            {
+                                <a class="tiny-btn" asp-controller="CheckIn" asp-action="Show" asp-route-id="@s.Id">QR</a>
+                                <a class="tiny-btn" asp-action="Edit" asp-route-id="@s.Id">Edit</a>
+                            }
+                            @if (s.Bookings.Count == 0)
+                            {
+                                <form class="inline" asp-action="Delete" asp-route-id="@s.Id" method="post" data-confirm="Delete this session?"><button class="tiny-btn">Delete</button></form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
