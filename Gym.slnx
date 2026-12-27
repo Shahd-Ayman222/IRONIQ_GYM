@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Domain.Gym/Gym.Domain.csproj" Id="dd221202-e6b6-40f7-ab5b-95e17972ae42" />
+  <Project Path="Gym.Application/Gym.Application.csproj" Id="bcf06e3d-c816-4e0a-a0a2-ed93d87323cb" />
+  <Project Path="Gym.Infrastructure/Gym.Infrastructure.csproj" Id="97d1741e-d22e-4cf5-9186-4a05120e9a81" />
+  <Project Path="Gym.Presentaion/Gym.Presentaion.csproj" />
+</Solution>
